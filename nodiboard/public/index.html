@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>NodiBoard - Demo</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, Arial; max-width:900px; margin:20px auto; padding:10px; }
+    input, textarea { width:100%; padding:8px; margin:6px 0; }
+    .card { padding:12px; border:1px solid #ddd; margin:8px 0; border-radius:8px; }
+    .small { font-size:12px; color:#666; }
+    button { padding:8px 12px; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <h1>NodiBoard (Demo)</h1>
+
+  <section class="card">
+    <h3>Publish Announcement</h3>
+    <input id="title" placeholder="Title" />
+    <textarea id="body" rows="4" placeholder="Message"></textarea>
+    <input id="ward" placeholder="Ward / area (optional)" />
+    <input id="language" placeholder="Language code (en/hi/kn)" value="en" />
+    <button id="postBtn">Submit (goes to pending)</button>
+    <div id="postRes" class="small"></div>
+  </section>
+
+  <section class="card">
+    <h3>Approved Announcements</h3>
+    <div id="list"></div>
+    <button id="refresh">Refresh</button>
+  </section>
+
+  <section class="card">
+    <h3>Pincode Lookup</h3>
+    <input id="pincode" placeholder="Enter 6-digit pincode" />
+    <button id="lookup">Lookup</button>
+    <pre id="pincodeRes"></pre>
+  </section>
+
+  <script>
+    const apiBase = '/';
+
+    async function postAnnouncement() {
+      const title = document.getElementById('title').value.trim();
+      const body = document.getElementById('body').value.trim();
+      const ward = document.getElementById('ward').value.trim();
+      const language = document.getElementById('language').value.trim();
+
+      const res = await fetch(apiBase + 'announce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body, ward, language })
+      });
+      const json = await res.json();
+      document.getElementById('postRes').textContent = JSON.stringify(json);
+      loadAnnouncements();
+    }
+
+    async function loadAnnouncements() {
+      const res = await fetch(apiBase + 'announces');
+      const rows = await res.json();
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      if (!rows || rows.length === 0) { list.textContent = 'No announcements'; return; }
+      rows.forEach(r => {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = `<strong>${r.title}</strong><div class="small">${r.created_at} • ${r.ward || ''}</div><p>${r.body}</p>`;
+        list.appendChild(d);
+      });
+    }
+
+    async function lookupPincode() {
+      const pincode = document.getElementById('pincode').value.trim();
+      const out = document.getElementById('pincodeRes');
+      out.textContent = '...';
+      const res = await fetch(apiBase + 'pincode/' + encodeURIComponent(pincode));
+      const json = await res.json();
+      out.textContent = JSON.stringify(json, null, 2);
+    }
+
+    document.getElementById('postBtn').addEventListener('click', postAnnouncement);
+    document.getElementById('refresh').addEventListener('click', loadAnnouncements);
+    document.getElementById('lookup').addEventListener('click', lookupPincode);
+
+    loadAnnouncements();
+  </script>
+</body>
+</html>

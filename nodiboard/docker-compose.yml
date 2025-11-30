@@ -1,0 +1,13 @@
+version: '3.8'
+services:
+  nodiboard:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - ADMIN_KEY=supersecretkey
+      - DATABASE_FILE=/data/db.sqlite
+      - PINCODE_API_URL=https://api.postalpincode.in/pincode/
+    volumes:
+      - ./data:/data
